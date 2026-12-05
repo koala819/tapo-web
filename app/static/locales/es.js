@@ -237,7 +237,14 @@ TapoI18n.register("es", {
     "Position mémorisée": "Posición guardada",
     "Oublier la position {{0}} ?": "¿Olvidar la posición {{0}}?",
     "Mo/s": "MB/s",
-    "Aucune donnée reçue depuis {{0}} s": "Sin datos nuevos desde hace {{0}} s"
+    "Aucune donnée reçue depuis {{0}} s": "Sin datos nuevos desde hace {{0}} s",
+    "Serveur": "Servidor",
+    "Enregistrements du serveur": "Grabaciones del servidor",
+    "Jour": "Día",
+    "Toutes les caméras": "Todas las cámaras",
+    "Lecture seule depuis le dossier du serveur. Les heures sont affichées dans votre fuseau horaire.": "Solo lectura desde la carpeta del servidor. Las horas se muestran en su zona horaria.",
+    "Aucun enregistrement pour ce jour.": "No hay grabaciones para este día.",
+    "Segments : {{0}}": "Segmentos: {{0}}"
   },
   "messages": {
     "Arrêt disponible uniquement depuis cette machine.": "El apagado solo está disponible desde este equipo.",
@@ -351,6 +358,8 @@ TapoI18n.register("es", {
     "Mode jour / nuit inconnu.": "Modo día / noche desconocido.",
     "Réglage inconnu.": "Ajuste desconocido.",
     "Position inconnue.": "Posición desconocida.",
-    "Nom de position invalide.": "Nombre de posición no válido."
+    "Nom de position invalide.": "Nombre de posición no válido.",
+    "Source d'enregistrements non configurée.": "Fuente de grabaciones no configurada.",
+    "paramètres invalides": "parámetros no válidos"
   }
 });

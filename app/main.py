@@ -15,11 +15,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, PlainTextResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from . import animals, camera, checks, config, discovery, features, library, sd
+from . import animals, camera, checks, config, discovery, external, features, library, sd
 from .cameras import Camera, CameraError, registry
 from .ptz import ptz_available, ptz_move
 from .recorder import recorder_for
@@ -418,6 +418,69 @@ def recording_delete(name: str, cam: Camera = Depends(current_camera)):
     if not library.delete(cam.recordings_dir, name):
         raise HTTPException(404, "introuvable")
     return {"deleted": name}
+
+
+# --------------------------------------------------------------------------- #
+#  Recordings of another recorder (a read-only folder, see external.py).
+#  Not tied to one camera, so these routes have no /cams/<id> prefix.
+# --------------------------------------------------------------------------- #
+def _external_clip(date: str, hour: str, camera: str) -> None:
+    if not external.enabled():
+        raise HTTPException(404, "Source d'enregistrements non configurée.")
+    if not (external.valid_date(date) and external.valid_hour(hour) and external.valid_camera(camera)):
+        raise HTTPException(400, "paramètres invalides")
+
+
+@app.get("/api/external")
+def external_info():
+    on = external.enabled()
+    return {"enabled": on, "layout": config.EXTERNAL_LAYOUT if on else None}
+
+
+@app.get("/api/external/days")
+def external_days():
+    if not external.enabled():
+        raise HTTPException(404, "Source d'enregistrements non configurée.")
+    return {"days": external.days()}
+
+
+@app.get("/api/external/days/{date}")
+def external_day(date: str):
+    if not external.enabled():
+        raise HTTPException(404, "Source d'enregistrements non configurée.")
+    if not external.valid_date(date):
+        raise HTTPException(400, "paramètres invalides")
+    return {"date": date, "hours": external.hours(date)}
+
+
+@app.get("/api/external/clips/{date}/{hour}/{camera}/thumb")
+def external_thumb(date: str, hour: str, camera: str):
+    _external_clip(date, hour, camera)
+    thumb = external.thumbnail(date, hour, camera)
+    if not thumb:
+        raise HTTPException(404, "vignette indisponible")
+    return FileResponse(thumb, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
+
+
+@app.get("/api/external/clips/{date}/{hour}/{camera}/play")
+def external_play(date: str, hour: str, camera: str):
+    _external_clip(date, hour, camera)
+    body = external.stream(date, hour, camera)
+    if body is None:
+        raise HTTPException(404, "introuvable")
+    return StreamingResponse(body, media_type="video/mp4", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/external/clips/{date}/{hour}/{camera}/download")
+def external_download(date: str, hour: str, camera: str):
+    _external_clip(date, hour, camera)
+    body = external.stream(date, hour, camera)
+    if body is None:
+        raise HTTPException(404, "introuvable")
+    # Hours are UTC in the folder, so the file name says so.
+    name = f"{camera}_{date}_{hour}h-utc.mp4"
+    return StreamingResponse(body, media_type="video/mp4",
+                             headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 # --------------------------------------------------------------------------- #

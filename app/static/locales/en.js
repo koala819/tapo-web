@@ -237,7 +237,14 @@ TapoI18n.register("en", {
     "Position mémorisée": "Position saved",
     "Oublier la position {{0}} ?": "Forget the {{0}} position?",
     "Mo/s": "MB/s",
-    "Aucune donnée reçue depuis {{0}} s": "No new data for {{0}} s"
+    "Aucune donnée reçue depuis {{0}} s": "No new data for {{0}} s",
+    "Serveur": "Server",
+    "Enregistrements du serveur": "Server recordings",
+    "Jour": "Day",
+    "Toutes les caméras": "All cameras",
+    "Lecture seule depuis le dossier du serveur. Les heures sont affichées dans votre fuseau horaire.": "Read-only, from the server folder. Times are shown in your time zone.",
+    "Aucun enregistrement pour ce jour.": "No recordings for this day.",
+    "Segments : {{0}}": "Segments: {{0}}"
   },
   "messages": {
     "Arrêt disponible uniquement depuis cette machine.": "Shutdown is available only from this machine.",
@@ -351,6 +358,8 @@ TapoI18n.register("en", {
     "Mode jour / nuit inconnu.": "Unknown day / night mode.",
     "Réglage inconnu.": "Unknown setting.",
     "Position inconnue.": "Unknown position.",
-    "Nom de position invalide.": "Invalid position name."
+    "Nom de position invalide.": "Invalid position name.",
+    "Source d'enregistrements non configurée.": "Recordings source not configured.",
+    "paramètres invalides": "invalid parameters"
   }
 });

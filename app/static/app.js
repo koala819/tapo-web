@@ -70,6 +70,7 @@ function showTab(name) {
   if (name === "wall") startWall(); else stopWall();
   if (name === "live") loadCamSettings();
   if (name === "library") loadLibrary();
+  if (name === "server") loadExternalDays();
   if (name === "sd") loadSd();
   if (name === "animals") loadAnimals();
 }
@@ -282,12 +283,95 @@ function card(r) {
 
 $("#btn-lib-refresh").addEventListener("click", loadLibrary);
 
+// ---------- server recordings ----------
+// A read-only folder written by another recorder (TAPO_EXTERNAL_RECORDINGS, Frigate layout).
+// The folder keeps short segments, so the list shows one card per camera and hour; the server
+// joins the segments when an hour is played. Hours in the folder are UTC, shown in local time.
+const ext = { hours: [] };
+
+async function initExternal() {
+  try {
+    const info = await api("/api/external");
+    $('.tab[data-tab="server"]').hidden = !info.enabled;
+  } catch (e) { /* older server or offline: the tab stays hidden */ }
+}
+
+async function loadExternalDays() {
+  try {
+    const data = await api("/api/external/days");
+    const select = $("#ext-day"), keep = select.value;
+    select.replaceChildren(...(data.days || []).map((d) => new Option(d, d)));
+    if (keep && (data.days || []).includes(keep)) select.value = keep;
+    await loadExternalHours();
+  } catch (e) { toast(TapoI18n.message(e.message), "err"); }
+}
+
+async function loadExternalHours() {
+  const day = $("#ext-day").value;
+  if (!day) { ext.hours = []; renderExternal(); return; }
+  // A big folder on a network share can take a few seconds: show it right away.
+  $("#ext-empty").hidden = true;
+  $("#ext-grid").replaceChildren(Object.assign(document.createElement("p"), { className: "hint", textContent: t("Chargement…") }));
+  try {
+    const data = await api(`/api/external/days/${encodeURIComponent(day)}`);
+    if (day !== $("#ext-day").value) return;           // another day was picked meanwhile
+    ext.hours = data.hours || [];
+    const select = $("#ext-cam"), keep = select.value;
+    const names = [...new Set(ext.hours.map((h) => h.camera))].sort();
+    select.replaceChildren(new Option(t("Toutes les caméras"), ""), ...names.map((n) => new Option(n, n)));
+    if (names.includes(keep)) select.value = keep;
+    renderExternal();
+  } catch (e) { toast(TapoI18n.message(e.message), "err"); }
+}
+
+function renderExternal() {
+  const wanted = $("#ext-cam").value;
+  const shown = ext.hours.filter((h) => !wanted || h.camera === wanted);
+  $("#ext-empty").hidden = shown.length > 0;
+  $("#ext-grid").replaceChildren(...shown.map(externalCard));
+}
+
+function externalCard(h) {
+  const base = `/api/external/clips/${h.date}/${h.hour}/${encodeURIComponent(h.camera)}`;
+  const clock = (s) => new Date(s * 1000).toLocaleTimeString(TapoI18n.locale, { hour: "2-digit", minute: "2-digit" });
+  const title = `${h.camera} · ${clock(h.first)}–${clock(h.last)}`;
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML = `
+    <div class="thumb"></div>
+    <div class="body">
+      <div class="fname"></div>
+      <div class="cmeta"><span class="seg"></span><span class="sz"></span></div>
+      <div class="actions">
+        <button class="btn play">${t("▶ Lire")}</button>
+        <a class="btn ghost dl">⬇</a>
+      </div>
+    </div>`;
+  el.querySelector(".thumb").style.backgroundImage = `url('${base}/thumb')`;
+  el.querySelector(".fname").textContent = title;
+  el.querySelector(".seg").textContent = t`Segments : ${h.segments}`;
+  el.querySelector(".sz").textContent = fmtSize(h.size);
+  el.querySelector(".dl").href = `${base}/download`;
+  const open = () => openPlayerUrl(title, `${base}/play`, `${base}/download`);
+  el.querySelector(".thumb").addEventListener("click", open);
+  el.querySelector(".play").addEventListener("click", open);
+  return el;
+}
+
+$("#ext-day").addEventListener("change", loadExternalHours);
+$("#ext-cam").addEventListener("change", renderExternal);
+$("#btn-ext-refresh").addEventListener("click", loadExternalDays);
+
 // ---------- player modal ----------
 function openPlayer(name) {
-  $("#modal-title").textContent = name;
+  openPlayerUrl(name, `${P()}/api/recordings/${encodeURIComponent(name)}/play`,
+    `${P()}/api/recordings/${encodeURIComponent(name)}/download`);
+}
+function openPlayerUrl(title, src, download) {
+  $("#modal-title").textContent = title;
   const p = $("#player");
-  p.src = `${P()}/api/recordings/${encodeURIComponent(name)}/play`;
-  $("#modal-download").href = `${P()}/api/recordings/${encodeURIComponent(name)}/download`;
+  p.src = src;
+  $("#modal-download").href = download;
   $("#modal-download").hidden = false;
   $("#modal-sd-download").hidden = true;
   $("#modal-fetch").hidden = true;
@@ -1355,6 +1439,7 @@ $("#account-form").addEventListener("submit", async (e) => {
 });
 
 // ---------- init ----------
+initExternal();
 loadCameras().then((d) => {
   if (d.needs_setup) openSetup();
   const tab = location.hash.slice(1).split("/")[0];       // deep link: /#sd, /#library, /#wall

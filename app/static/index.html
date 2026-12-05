@@ -27,6 +27,7 @@
   <button class="tab" data-tab="wall" hidden>▦ Toutes</button>
   <button class="tab active" data-tab="live">Live</button>
   <button class="tab" data-tab="library">Bibliothèque</button>
+  <button class="tab" data-tab="server" hidden>Serveur</button>
   <button class="tab" data-tab="sd">Carte SD</button>
   <button class="tab" data-tab="animals">🐾 Animaux</button>
 </nav>
@@ -122,6 +123,21 @@
     <div class="grid" id="lib-grid"></div>
     <div class="empty" id="lib-empty" hidden>Aucun enregistrement pour l'instant.
       Lancez un enregistrement depuis l'onglet Live.</div>
+  </section>
+
+  <!-- SERVER RECORDINGS: a read-only folder written by another recorder (TAPO_EXTERNAL_RECORDINGS) -->
+  <section class="panel" id="tab-server">
+    <div class="toolbar">
+      <h2>Enregistrements du serveur</h2>
+      <div class="toolbar-tools">
+        <select class="lang-select" id="ext-day" aria-label="Jour"></select>
+        <select class="lang-select" id="ext-cam" aria-label="Caméra"></select>
+        <button class="btn ghost" id="btn-ext-refresh">⟳ Actualiser</button>
+      </div>
+    </div>
+    <p class="hint">Lecture seule depuis le dossier du serveur. Les heures sont affichées dans votre fuseau horaire.</p>
+    <div class="grid" id="ext-grid"></div>
+    <div class="empty" id="ext-empty" hidden>Aucun enregistrement pour ce jour.</div>
   </section>
 
   <!-- SD -->

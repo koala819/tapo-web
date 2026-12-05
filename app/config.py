@@ -54,6 +54,12 @@ HLS_DIR = Path(_get("TAPO_HLS_DIR") or BASE_DIR / "hls")  # transient live segme
 RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
 HLS_DIR.mkdir(parents=True, exist_ok=True)
 
+# --- Recordings written by another recorder (read-only) ---
+# A folder filled by something else, for instance Frigate's recordings folder mounted read-only:
+# TAPO_EXTERNAL_RECORDINGS=/external. Empty means the feature is off. See app/external.py.
+EXTERNAL_DIR = _get("TAPO_EXTERNAL_RECORDINGS")
+EXTERNAL_LAYOUT = _get("TAPO_EXTERNAL_LAYOUT", "frigate").lower()
+
 # --- Continuous DVR ---
 # Length of each rolling archive segment, in seconds.
 SEGMENT_SECONDS = int(_get("TAPO_SEGMENT_SECONDS", "600"))
